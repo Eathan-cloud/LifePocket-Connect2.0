@@ -1,0 +1,3395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LifePocket Connect — LifePocket PH</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              50: '#f0f7f2',
+              100: '#d9ece0',
+              200: '#b6d9c3',
+              600: '#2d6a4f',
+              700: '#23533e',
+              800: '#1b4332',
+              900: '#133024'
+            },
+            cream: {
+              50: '#fcfbf7',
+              100: '#f6f4ec',
+              200: '#ebe7da',
+              300: '#dcd6c3'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #ebe7da;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.35); opacity: 0; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+    .animate-pulse-ring {
+      animation: pulseRing 2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:items-center sm:py-4">
+  <div id="root" class="w-full flex justify-center"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const STORAGE_KEY = 'lifepocket_connect_v9';
+    const DEMO_CIRCLE_ID = 'circle-demo-sample';
+
+    const DEFAULT_CATEGORIES = [
+      'Senior',
+      'Travel',
+      'Work',
+      'School',
+      'Parent',
+      'Little One',
+      'Night Shift',
+      'Medical'
+    ];
+
+    const BLOOD_TYPE_OPTIONS = [
+      'Unknown',
+      'O+',
+      'O-',
+      'A+',
+      'A-',
+      'B+',
+      'B-',
+      'AB+',
+      'AB-'
+    ];
+
+    const SHOP_PRODUCTS = [
+      {
+        id: 'prod-school',
+        name: 'School Kit Pouch',
+        category: 'School',
+        price: 499,
+        emoji: '🎒',
+        desc: 'Compact everyday student safety kit with QR ID tag & emergency card.'
+      },
+      {
+        id: 'prod-work',
+        name: 'Work & Commute Kit',
+        category: 'Work',
+        price: 699,
+        emoji: '💼',
+        desc: 'Sleek commuter organizer with trauma bandages, meds & encrypted QR tag.'
+      },
+      {
+        id: 'prod-senior',
+        name: 'Senior Care Pouch',
+        category: 'Senior',
+        price: 749,
+        emoji: '🩺',
+        desc: 'High-visibility medical pouch for maintenance meds, BP log & QR tag.'
+      },
+      {
+        id: 'prod-night',
+        name: 'Night Shift Safety Kit',
+        category: 'Night Shift',
+        price: 899,
+        emoji: '🌙',
+        desc: 'Reflective pouch with personal alarm whistle, first-aid & QR SOS tag.'
+      },
+      {
+        id: 'prod-family',
+        name: 'Family Bundle (4 Pouches)',
+        category: 'Travel',
+        price: 2999,
+        emoji: '🏡',
+        desc: 'Complete 4-member circle pack with custom embroidered name patches.'
+      },
+      {
+        id: 'prod-refill',
+        name: 'Supply Refill Pack (Refresh)',
+        category: 'Medical',
+        price: 299,
+        emoji: '🩹',
+        desc: 'Restock sterile gauze, antiseptic wipes, bandages & expiry labels.'
+      }
+    ];
+
+    function createEmptyCircleData({ circleId, circleName, inviteCode, meetingPoint = 'Kapitolyo Barangay Hall Open Grounds, Pasig City' }) {
+      return {
+        circleId,
+        circleName,
+        inviteCode,
+        meetingPoint,
+        members: [],
+        alerts: [],
+        kits: [],
+        checkInHistory: []
+      };
+    }
+
+    function createDemoCircleData() {
+      return {
+        circleId: DEMO_CIRCLE_ID,
+        circleName: 'Sample Family Circle',
+        inviteCode: 'LP-882410',
+        meetingPoint: 'Kapitolyo Barangay Hall Open Grounds, Pasig City',
+        members: [
+          {
+            id: 'mem-1',
+            name: 'Mama',
+            category: 'Work',
+            statusType: 'safe',
+            statusLine1: 'Active • Safe',
+            statusLine2: 'Check-in complete',
+            bloodType: 'O+',
+            allergies: 'None',
+            contact: '+63 917 555 0101',
+            notes: 'Carries Work Kit in tote bag. Primary circle admin.',
+            avatarBg: 'bg-emerald-100 text-forest-800',
+            emoji: '👩🏻'
+          },
+          {
+            id: 'mem-2',
+            name: 'Jemimah',
+            category: 'Travel',
+            statusType: 'pending',
+            statusLine1: 'Safe Arrival: On Commute',
+            statusLine2: 'Check-in in 24m',
+            bloodType: 'A+',
+            allergies: 'Penicillin',
+            contact: '+63 917 555 0102',
+            notes: 'MRT/EDSA daily commuter. Auto-alert enabled if timer expires.',
+            avatarBg: 'bg-amber-100 text-amber-800',
+            emoji: '👩🏽'
+          },
+          {
+            id: 'mem-3',
+            name: 'Lolo',
+            category: 'Senior',
+            statusType: 'away',
+            statusLine1: 'Last checked in 2h ago',
+            statusLine2: 'Morning meds taken',
+            bloodType: 'B+',
+            allergies: 'Aspirin • Hypertension',
+            contact: '+63 917 555 0103',
+            notes: 'Takes Losartan 50mg every 8:00 AM. Keep Senior Pouch in jacket.',
+            avatarBg: 'bg-sky-100 text-sky-800',
+            emoji: '👴🏽'
+          },
+          {
+            id: 'mem-4',
+            name: 'Ben',
+            category: 'School',
+            statusType: 'safe',
+            statusLine1: 'At school, check-in confirmed',
+            statusLine2: 'Dismissal at 4:30 PM',
+            bloodType: 'O-',
+            allergies: 'Peanuts (Carries EpiPen)',
+            contact: '+63 917 555 0104',
+            notes: 'School Pouch clipped inside main backpack compartment.',
+            avatarBg: 'bg-indigo-100 text-indigo-800',
+            emoji: '👦🏽'
+          }
+        ],
+        alerts: [
+          {
+            id: 'sos-1',
+            pouchId: 'LP-8K4M',
+            memberId: 'mem-4',
+            memberName: 'Ben',
+            category: 'School',
+            reason: 'Needs Medical Assistance',
+            reportedAgo: 'Reported 3 mins ago',
+            zone: 'Ortigas Center • Safe Approximate Zone (300m radius)',
+            note: 'School clinic nurse scanned QR tag on Ben’s backpack pouch.',
+            resolved: false,
+            coordinated: false
+          }
+        ],
+        kits: [
+          {
+            id: 'kit-1',
+            pouchId: 'LP-4S9R',
+            ownerId: 'mem-3',
+            ownerName: 'Lolo',
+            category: 'Senior',
+            emoji: '🩺',
+            qrActive: true,
+            summary: 'Expiry Reminders (Meds, supplies) • Kit Check overdue',
+            modules: [
+              { id: 'm-1', name: 'Maintenance Meds Pill Case (7-Day)', status: 'Verified', checked: true, warning: false },
+              { id: 'm-2', name: 'Blood Pressure & Emergency Card', status: 'Updated', checked: true, warning: false },
+              { id: 'm-3', name: 'Sterile Antiseptic & Gauze Pack', status: 'Expires in 5d', checked: false, warning: true }
+            ]
+          },
+          {
+            id: 'kit-2',
+            pouchId: 'LP-2W7M',
+            ownerId: 'mem-1',
+            ownerName: 'Mama',
+            category: 'Work',
+            emoji: '💼',
+            qrActive: true,
+            summary: '100% Complete • 3 modules',
+            modules: [
+              { id: 'm-4', name: 'Core First Aid & Bandage Module', status: '100% Stocked', checked: true, warning: false },
+              { id: 'm-5', name: 'Pain Relief & Hydration Salts', status: '100% Stocked', checked: true, warning: false },
+              { id: 'm-6', name: 'Encrypted QR Tag & Contact Card', status: 'Active', checked: true, warning: false }
+            ]
+          },
+          {
+            id: 'kit-3',
+            pouchId: 'LP-8K4M',
+            ownerId: 'mem-4',
+            ownerName: 'Ben',
+            category: 'School',
+            emoji: '🎒',
+            qrActive: true,
+            summary: '2 refills recommended • EpiPen verified',
+            modules: [
+              { id: 'm-7', name: 'Allergy EpiPen & Antihistamine', status: 'Verified', checked: true, warning: false },
+              { id: 'm-8', name: 'Adhesive Bandages & Alcohol Prep', status: 'Low Stock', checked: false, warning: true },
+              { id: 'm-9', name: 'Mini Emergency Whistle & Flashlight', status: 'Ready', checked: true, warning: false }
+            ]
+          },
+          {
+            id: 'kit-4',
+            pouchId: 'LP-1L3B',
+            ownerId: 'mem-2',
+            ownerName: 'Jemimah',
+            category: 'Little One',
+            emoji: '🧸',
+            qrActive: true,
+            summary: 'Caregiver use only • Ready for weekend trip',
+            modules: [
+              { id: 'm-10', name: 'Pediatric Fever Patch & Thermometer', status: '100% Stocked', checked: true, warning: false },
+              { id: 'm-11', name: 'Gentle Wipes & Sanitizer Spray', status: '100% Stocked', checked: true, warning: false }
+            ]
+          }
+        ],
+        checkInHistory: [
+          { id: 'ch-1', memberName: 'Mama', status: "I'm safe", detail: 'Arrived at Ortigas Office', time: '08:15 AM' },
+          { id: 'ch-2', memberName: 'Ben', status: "I'm safe", detail: 'At school, check-in confirmed', time: '07:42 AM' },
+          { id: 'ch-3', memberName: 'Lolo', status: 'Morning Check', detail: 'Verified at home (Pasig)', time: '07:10 AM' }
+        ]
+      };
+    }
+
+    const INITIAL_STATE = {
+      isAuthenticated: false,
+      users: [],
+      circles: {
+        [DEMO_CIRCLE_ID]: createDemoCircleData()
+      },
+      activeCircleId: null,
+      currentUser: null,
+      categories: DEFAULT_CATEGORIES,
+      privacy: {
+        noPublicLocation: true,
+        rateLimits: true,
+        revocableTags: true,
+        encryptedStorage: true
+      }
+    };
+
+    function loadInitialData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return INITIAL_STATE;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || !parsed.circles) {
+          return INITIAL_STATE;
+        }
+        return {
+          ...INITIAL_STATE,
+          ...parsed,
+          isAuthenticated: false,
+          activeCircleId: null,
+          currentUser: null,
+          users: Array.isArray(parsed.users) ? parsed.users : [],
+          circles: {
+            [DEMO_CIRCLE_ID]: parsed.circles[DEMO_CIRCLE_ID] || createDemoCircleData(),
+            ...parsed.circles
+          },
+          categories: Array.isArray(parsed.categories) && parsed.categories.length > 0
+            ? parsed.categories
+            : DEFAULT_CATEGORIES
+        };
+      } catch (err) {
+        return INITIAL_STATE;
+      }
+    }
+
+    function formatTimeNow() {
+      const now = new Date();
+      return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function normalizeIdentifier(val) {
+      return (val || '').trim().toLowerCase();
+    }
+
+    function Icon({ name, className = 'w-5 h-5' }) {
+      switch (name) {
+        case 'shield':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="M12 8.5c-1.1-1.3-3-1.1-3.8.3-.7 1.2-.2 2.8 1.2 3.9L12 15l2.6-2.3c1.4-1.1 1.9-2.7 1.2-3.9-.8-1.4-2.7-1.6-3.8-.3z" fill="currentColor" stroke="none" />
+            </svg>
+          );
+        case 'qr':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2" />
+            </svg>
+          );
+        case 'bell':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+          );
+        case 'home':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z" />
+            </svg>
+          );
+        case 'sos':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v4M12 16h.01" />
+            </svg>
+          );
+        case 'kit':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="7" width="18" height="14" rx="2" />
+              <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 11v6M9 14h6" />
+            </svg>
+          );
+        case 'plan':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M9 11l3 3L22 4" />
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+            </svg>
+          );
+        case 'edit':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+            </svg>
+          );
+        case 'trash':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+            </svg>
+          );
+        case 'plus':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          );
+        case 'x':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          );
+        case 'check':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          );
+        case 'chevron':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          );
+        case 'pin':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+          );
+        case 'phone':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+          );
+        case 'clock':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+          );
+        case 'lock':
+          return (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+          );
+        default:
+          return null;
+      }
+    }
+
+    function CategoryDropdown({
+      categories,
+      value,
+      onChange,
+      onAddCategory,
+      onDeleteCategory,
+      label = 'Kit / Pouch Category'
+    }) {
+      const [open, setOpen] = useState(false);
+      const [newCatInput, setNewCatInput] = useState('');
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        function handleOutside(e) {
+          if (containerRef.current && !containerRef.current.contains(e.target)) {
+            setOpen(false);
+          }
+        }
+        document.addEventListener('mousedown', handleOutside);
+        return () => document.removeEventListener('mousedown', handleOutside);
+      }, []);
+
+      const handleCreate = () => {
+        const trimmed = newCatInput.trim();
+        if (!trimmed) return;
+        const added = onAddCategory(trimmed);
+        if (added) {
+          onChange(added);
+          setNewCatInput('');
+          setOpen(false);
+        }
+      };
+
+      return (
+        <div ref={containerRef} className="relative">
+          <label className="block text-[11px] font-bold text-slate-600 mb-1">{label}</label>
+          <button
+            type="button"
+            onClick={() => setOpen(prev => !prev)}
+            className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-white border border-cream-300 text-xs font-bold text-slate-800 hover:border-forest-600 transition"
+          >
+            <span className="flex items-center gap-2">
+              <span className="px-2 py-0.5 rounded-md bg-forest-50 text-forest-800 border border-forest-200 text-[11px]">
+                {value} Kit
+              </span>
+            </span>
+            <Icon name="chevron" className={`w-4 h-4 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
+          </button>
+
+          {open && (
+            <div className="mt-1.5 w-full rounded-2xl bg-white border border-cream-300 shadow-xl p-2 z-30">
+              <div className="flex items-center gap-1.5 pb-2 mb-1.5 border-b border-cream-200">
+                <input
+                  type="text"
+                  value={newCatInput}
+                  onChange={(e) => setNewCatInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleCreate();
+                    }
+                  }}
+                  placeholder="New category..."
+                  className="flex-1 px-2.5 py-1.5 rounded-lg bg-cream-50 border border-cream-300 text-xs text-slate-800 focus:outline-none focus:border-forest-600"
+                />
+                <button
+                  type="button"
+                  onClick={handleCreate}
+                  className="px-2.5 py-1.5 rounded-lg bg-forest-800 text-white text-[11px] font-bold hover:bg-forest-700 shrink-0"
+                >
+                  + Add
+                </button>
+              </div>
+
+              <div className="max-h-40 overflow-y-auto space-y-1">
+                {categories.map(cat => {
+                  const isSelected = cat === value;
+                  return (
+                    <div
+                      key={cat}
+                      className={`flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs transition ${
+                        isSelected ? 'bg-forest-50 text-forest-900 font-bold' : 'hover:bg-cream-100 text-slate-700'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onChange(cat);
+                          setOpen(false);
+                        }}
+                        className="flex-1 text-left flex items-center gap-2 py-0.5"
+                      >
+                        <span className={`w-2 h-2 rounded-full ${isSelected ? 'bg-forest-700' : 'bg-slate-300'}`} />
+                        <span>{cat}</span>
+                      </button>
+
+                      {categories.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteCategory(cat);
+                          }}
+                          title={`Delete ${cat}`}
+                          className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                        >
+                          <Icon name="trash" className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function AuthScreen({ users, circles, onSignUp, onLogIn, onQuickDemo, onOpenAnonymousPortal }) {
+      const [mode, setMode] = useState('login');
+
+      const [fullName, setFullName] = useState('');
+      const [email, setEmail] = useState('');
+      const [mobileNumber, setMobileNumber] = useState('');
+      const [password, setPassword] = useState('');
+      const [confirmPassword, setConfirmPassword] = useState('');
+      const [circleMode, setCircleMode] = useState('create');
+      const [circleName, setCircleName] = useState('');
+      const [inviteCode, setInviteCode] = useState('');
+      const [consentAccepted, setConsentAccepted] = useState(false);
+
+      const [loginIdentifier, setLoginIdentifier] = useState('');
+      const [loginPassword, setLoginPassword] = useState('');
+
+      const [errorMsg, setErrorMsg] = useState('');
+
+      const switchMode = (next) => {
+        setMode(next);
+        setErrorMsg('');
+      };
+
+      const handleSignUpSubmit = (e) => {
+        e.preventDefault();
+        setErrorMsg('');
+
+        const cleanName = fullName.trim();
+        const cleanEmail = email.trim();
+        const cleanMobile = mobileNumber.trim();
+        const cleanCircle = circleName.trim();
+        const cleanCode = inviteCode.trim().toUpperCase();
+
+        if (!cleanName) {
+          setErrorMsg('Please enter your full name.');
+          return;
+        }
+        if (!cleanEmail) {
+          setErrorMsg('Please enter your email address.');
+          return;
+        }
+        if (!cleanMobile) {
+          setErrorMsg('Please enter your mobile number.');
+          return;
+        }
+        if (password.length < 6) {
+          setErrorMsg('Password must be at least 6 characters.');
+          return;
+        }
+        if (password !== confirmPassword) {
+          setErrorMsg('Passwords do not match.');
+          return;
+        }
+        if (circleMode === 'create' && !cleanCircle) {
+          setErrorMsg('Please enter a name for your Family Circle.');
+          return;
+        }
+        if (circleMode === 'join') {
+          if (!cleanCode) {
+            setErrorMsg('Please enter your Family Circle invite code.');
+            return;
+          }
+          const matchingCircle = Object.values(circles).find(
+            c => c.inviteCode && c.inviteCode.toUpperCase() === cleanCode
+          );
+          if (!matchingCircle) {
+            setErrorMsg('Invite code not found. Please verify the code with your Family Circle admin.');
+            return;
+          }
+        }
+        if (!consentAccepted) {
+          setErrorMsg('Please accept the Consent & Privacy Policy to continue.');
+          return;
+        }
+
+        const duplicateUser = users.some(
+          u =>
+            (u.email && normalizeIdentifier(u.email) === normalizeIdentifier(cleanEmail)) ||
+            (u.mobileNumber && normalizeIdentifier(u.mobileNumber) === normalizeIdentifier(cleanMobile))
+        );
+        if (duplicateUser) {
+          setErrorMsg('An account with that email address or mobile number already exists. Please log in.');
+          return;
+        }
+
+        onSignUp({
+          name: cleanName,
+          email: cleanEmail,
+          mobileNumber: cleanMobile,
+          password,
+          circleMode,
+          circleName: cleanCircle,
+          inviteCode: cleanCode
+        });
+      };
+
+      const handleLoginSubmit = (e) => {
+        e.preventDefault();
+        setErrorMsg('');
+
+        const cleanIdentifier = normalizeIdentifier(loginIdentifier);
+        if (!cleanIdentifier || !loginPassword) {
+          setErrorMsg('Please enter your email address or mobile number and password.');
+          return;
+        }
+
+        const matchedUser = users.find(
+          u =>
+            (u.email && normalizeIdentifier(u.email) === cleanIdentifier) ||
+            (u.mobileNumber && normalizeIdentifier(u.mobileNumber) === cleanIdentifier)
+        );
+
+        if (!matchedUser) {
+          setErrorMsg('No account found for that email address or mobile number.');
+          return;
+        }
+
+        if (matchedUser.password !== loginPassword) {
+          setErrorMsg('Incorrect password. Please try again.');
+          return;
+        }
+
+        onLogIn(matchedUser);
+      };
+
+      const demoCircle = circles[DEMO_CIRCLE_ID];
+
+      return (
+        <div className="w-full max-w-[430px] min-h-screen sm:min-h-[820px] sm:max-h-[860px] bg-cream-100 sm:rounded-[36px] sm:shadow-2xl sm:border-[6px] sm:border-slate-900 flex flex-col overflow-hidden">
+          <div className="bg-forest-800 text-white px-5 pt-6 pb-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-2xl bg-forest-700 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+                  <Icon name="shield" className="w-5 h-5" />
+                </div>
+                <div>
+                  <h1 className="font-display font-extrabold text-lg leading-tight">LifePocket Connect</h1>
+                  <p className="text-[11px] text-emerald-200">Preparedness is an act of love.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenAnonymousPortal}
+                className="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center gap-1.5 transition"
+              >
+                <Icon name="qr" className="w-3.5 h-3.5 text-emerald-300" />
+                <span>Emergency QR</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto no-scrollbar p-5 space-y-4">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-cream-200">
+              <button
+                type="button"
+                onClick={() => switchMode('login')}
+                className={`py-2.5 rounded-xl text-xs font-extrabold transition ${
+                  mode === 'login' ? 'bg-white text-forest-900 shadow-sm' : 'text-slate-600'
+                }`}
+              >
+                Log In
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('signup')}
+                className={`py-2.5 rounded-xl text-xs font-extrabold transition ${
+                  mode === 'signup' ? 'bg-white text-forest-900 shadow-sm' : 'text-slate-600'
+                }`}
+              >
+                Sign Up
+              </button>
+            </div>
+
+            {errorMsg && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                {errorMsg}
+              </div>
+            )}
+
+            {mode === 'login' ? (
+              <form onSubmit={handleLoginSubmit} className="space-y-3 text-xs" noValidate>
+                <div className="bg-white rounded-2xl p-4 border border-cream-300 space-y-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Email Address or Mobile Number</label>
+                    <input
+                      type="text"
+                      placeholder=""
+                      value={loginIdentifier}
+                      onChange={(e) => setLoginIdentifier(e.target.value)}
+                      className="w-full p-2.5 rounded-xl bg-cream-50 border border-cream-300 text-slate-900 focus:outline-none focus:border-forest-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Password</label>
+                    <input
+                      type="password"
+                      placeholder="Enter your password"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      className="w-full p-2.5 rounded-xl bg-cream-50 border border-cream-300 text-slate-900 focus:outline-none focus:border-forest-600"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-extrabold shadow transition"
+                >
+                  Log In
+                </button>
+
+                <p className="text-center text-[11px] text-slate-500 pt-1">
+                  New to LifePocket?{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchMode('signup')}
+                    className="font-bold text-forest-800 hover:underline"
+                  >
+                    Create a Family Circle
+                  </button>
+                </p>
+              </form>
+            ) : (
+              <form onSubmit={handleSignUpSubmit} className="space-y-3 text-xs" noValidate>
+                <div className="bg-white rounded-2xl p-4 border border-cream-300 space-y-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">First Name</label>
+                    <input
+                      type="text"
+                      placeholder="Enter your full name"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="w-full p-2.5 rounded-xl bg-cream-50 border border-cream-300 text-slate-900 focus:outline-none focus:border-forest-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Email Address</label>
+                    <input
+                      type="email"
+                      placeholder="name@email.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full p-2.5 rounded-xl bg-cream-50 border border-cream-300 text-slate-900 focus:outline-none focus:border-forest-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Mobile Number</label>
+                    <input
+                      type="tel"
+                      placeholder="+63 917 000 0000"
+                      value={mobileNumber}
+                      onChange={(e) => setMobileNumber(e.target.value)}
+                      className="w-full p-2.5 rounded-xl bg-cream-50 border border-cream-300 text-slate-900 focus:outline-none focus:border-forest-600"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Password</label>
+                      <input
+                        type="password"
+                        placeholder="At least 6 characters"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="w-full p-2.5 rounded-xl bg-cream-50 border border-cream-300 text-slate-900 focus:outline-none focus:border-forest-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Confirm Password</label>
+                      <input
+                        type="password"
+                        placeholder="Re-enter password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        className="w-full p-2.5 rounded-xl bg-cream-50 border border-cream-300 text-slate-900 focus:outline-none focus:border-forest-600"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl p-4 border border-cream-300 space-y-2.5">
+                  <label className="block text-[11px] font-bold text-slate-700">Family Circle</label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setCircleMode('create')}
+                      className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition ${
+                        circleMode === 'create'
+                          ? 'bg-forest-50 border-forest-600 text-forest-900'
+                          : 'bg-cream-50 border-cream-200 text-slate-600'
+                      }`}
+                    >
+                      Create New Circle
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCircleMode('join')}
+                      className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition ${
+                        circleMode === 'join'
+                          ? 'bg-forest-50 border-forest-600 text-forest-900'
+                          : 'bg-cream-50 border-cream-200 text-slate-600'
+                      }`}
+                    >
+                      Join via Invite Code
+                    </button>
+                  </div>
+
+                  {circleMode === 'create' ? (
+                    <input
+                      type="text"
+                      placeholder="Family Circle name"
+                      value={circleName}
+                      onChange={(e) => setCircleName(e.target.value)}
+                      className="w-full p-2.5 rounded-xl bg-cream-50 border border-cream-300 text-slate-900 focus:outline-none focus:border-forest-600"
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      placeholder="Enter family invite code"
+                      value={inviteCode}
+                      onChange={(e) => setInviteCode(e.target.value)}
+                      className="w-full p-2.5 rounded-xl bg-cream-50 border border-cream-300 font-mono text-slate-900 uppercase focus:outline-none focus:border-forest-600"
+                    />
+                  )}
+                </div>
+
+                <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-white border border-cream-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={consentAccepted}
+                    onChange={(e) => setConsentAccepted(e.target.checked)}
+                    className="mt-0.5 rounded"
+                  />
+                  <span className="text-[11px] text-slate-600 leading-snug">
+                    I agree to the <strong className="text-slate-900">Consent & Privacy Policy</strong>. Each Family Circle stays isolated, and QR scans never expose personal identity or live GPS trails.
+                  </span>
+                </label>
+
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-extrabold shadow transition"
+                >
+                  Create Account
+                </button>
+              </form>
+            )}
+
+            <div className="pt-2 border-t border-cream-300 space-y-2">
+              {demoCircle && (
+                <button
+                  type="button"
+                  onClick={onQuickDemo}
+                  className="w-full p-3 rounded-2xl bg-white hover:bg-cream-50 border border-cream-300 flex items-center justify-between text-left transition"
+                >
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">Explore Sample Family Circle</p>
+                    <p className="text-[11px] text-slate-500">Preview with sample members, kits & alerts</p>
+                  </div>
+                  <span className="text-xs font-bold text-forest-800">Preview →</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={onOpenAnonymousPortal}
+                className="w-full p-3 rounded-2xl bg-white hover:bg-cream-50 border border-cream-300 flex items-center justify-between text-left transition"
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                    <Icon name="qr" className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">Found a LifePocket Pouch?</p>
+                    <p className="text-[11px] text-slate-500">Report an emergency anonymously without logging in</p>
+                  </div>
+                </div>
+                <span className="text-xs font-bold text-forest-800">Open →</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function AnonymousEmergencyPortal({ allKits, onSubmitAlert, onExitToApp }) {
+      const [selectedKitKey, setSelectedKitKey] = useState(
+        () => (allKits[0] ? `${allKits[0].circleId}::${allKits[0].id}` : '')
+      );
+      const [requestType, setRequestType] = useState('Medical');
+      const [note, setNote] = useState('');
+      const [shareApproxArea, setShareApproxArea] = useState(true);
+      const [submittedAlert, setSubmittedAlert] = useState(null);
+
+      const selectedEntry = allKits.find(
+        item => `${item.circleId}::${item.id}` === selectedKitKey
+      ) || allKits[0];
+
+      const handlePortalSubmit = (e) => {
+        e.preventDefault();
+        if (!selectedEntry) return;
+        const created = onSubmitAlert({
+          circleId: selectedEntry.circleId,
+          kitId: selectedEntry.kit.id,
+          requestType,
+          note: note.trim() || `${requestType} alert sent via QR scan${shareApproxArea ? ' • Approximate area shared' : ''}`
+        });
+        setSubmittedAlert(created);
+      };
+
+      return (
+        <div className="w-full max-w-[430px] min-h-screen sm:min-h-[820px] sm:max-h-[860px] bg-cream-100 sm:rounded-[36px] sm:shadow-2xl sm:border-[6px] sm:border-slate-900 flex flex-col overflow-hidden">
+          <header className="bg-slate-900 text-white px-4 pt-4 pb-3.5 shrink-0">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
+                  <Icon name="qr" className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-amber-300 block">
+                    lifepocket.ph/sos
+                  </span>
+                  <h1 className="font-display font-extrabold text-sm leading-tight">
+                    Emergency Assistance
+                  </h1>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onExitToApp}
+                className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-bold transition"
+              >
+                Close
+              </button>
+            </div>
+          </header>
+
+          <main className="flex-1 overflow-y-auto no-scrollbar p-4 space-y-3.5">
+            <div className="p-3.5 rounded-2xl bg-forest-900 text-white space-y-1">
+              <div className="flex items-center gap-1.5 text-emerald-300 font-bold text-xs">
+                <Icon name="lock" className="w-4 h-4" />
+                <span>Private & Anonymous</span>
+              </div>
+              <p className="text-[11px] text-emerald-100/90 leading-relaxed">
+                No sign-in required. For the owner’s protection, personal names, phone numbers, and home addresses remain hidden.
+              </p>
+            </div>
+
+            {!submittedAlert ? (
+              <form onSubmit={handlePortalSubmit} className="space-y-3.5 text-xs">
+                <div className="bg-white rounded-2xl p-3.5 border border-cream-300 space-y-2">
+                  <label className="block text-[11px] font-bold text-slate-600">
+                    Scanned Pouch Tag
+                  </label>
+                  <select
+                    value={selectedKitKey}
+                    onChange={(e) => setSelectedKitKey(e.target.value)}
+                    className="w-full p-2.5 rounded-xl bg-cream-50 border border-cream-300 font-bold text-slate-900"
+                  >
+                    {allKits.map(entry => (
+                      <option
+                        key={`${entry.circleId}::${entry.id}`}
+                        value={`${entry.circleId}::${entry.id}`}
+                      >
+                        {entry.kit.pouchId} • {entry.kit.category} Pouch {entry.kit.qrActive ? '' : '(Revoked)'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="bg-white rounded-2xl p-3.5 border border-cream-300 space-y-2">
+                  <label className="block text-[11px] font-bold text-slate-700">
+                    What kind of help is needed?
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { id: 'Medical', label: 'Medical', sub: 'Health or injury aid' },
+                      { id: 'Lost Pouch', label: 'Lost Pouch', sub: 'Found unattended kit' },
+                      { id: 'Call Family', label: 'Call Family', sub: 'Request callback' },
+                      { id: 'Other', label: 'Other', sub: 'Urgent assistance' }
+                    ].map(item => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setRequestType(item.id)}
+                        className={`p-3 rounded-xl border text-left transition ${
+                          requestType === item.id
+                            ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                            : 'bg-cream-50 text-slate-800 border-cream-300 hover:border-slate-400'
+                        }`}
+                      >
+                        <p className="font-extrabold text-xs">{item.label}</p>
+                        <p className={`text-[10px] mt-0.5 ${requestType === item.id ? 'text-rose-100' : 'text-slate-500'}`}>
+                          {item.sub}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl p-3.5 border border-cream-300 space-y-2.5">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Message for Family Circle (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Add landmark, clinic name, or brief update"
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      className="w-full p-2.5 rounded-xl bg-cream-50 border border-cream-300 text-slate-800"
+                    />
+                  </div>
+
+                  <label className="flex items-center gap-2 pt-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={shareApproxArea}
+                      onChange={(e) => setShareApproxArea(e.target.checked)}
+                    />
+                    <span className="text-[11px] text-slate-700 font-medium">
+                      Share approximate neighborhood zone only
+                    </span>
+                  </label>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow-lg transition"
+                >
+                  Notify Family Circle
+                </button>
+              </form>
+            ) : (
+              <div className="bg-white rounded-2xl p-4 border border-emerald-300 shadow-sm space-y-3 text-xs">
+                <div className="w-11 h-11 rounded-2xl bg-emerald-100 text-forest-800 flex items-center justify-center">
+                  <Icon name="check" className="w-6 h-6" />
+                </div>
+                <h2 className="font-display font-extrabold text-base text-slate-900">
+                  Family Circle Notified
+                </h2>
+                <p className="text-slate-600 leading-relaxed">
+                  An emergency alert has been sent for tag <strong>{submittedAlert.pouchId}</strong> ({submittedAlert.reason}).
+                </p>
+                <div className="p-3 rounded-xl bg-cream-50 border border-cream-200 text-[11px] text-slate-700 space-y-1">
+                  <p><strong>Emergency Hotlines:</strong> 911 (National) • 143 (Red Cross)</p>
+                  <p><strong>Session Status:</strong> Your identity remains anonymous.</p>
+                </div>
+                <div className="flex flex-col gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={onExitToApp}
+                    className="w-full py-3 rounded-xl bg-forest-800 text-white font-extrabold"
+                  >
+                    Return to App
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubmittedAlert(null);
+                      setNote('');
+                    }}
+                    className="w-full py-2.5 rounded-xl bg-cream-200 text-slate-800 font-bold"
+                  >
+                    Send Another Report
+                  </button>
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    function App() {
+      const [appData, setAppData] = useState(loadInitialData);
+      const [portalView, setPortalView] = useState('app');
+      const [activeTab, setActiveTab] = useState('circle');
+      const [kitsSubTab, setKitsSubTab] = useState('pouches');
+      const [expandedKitId, setExpandedKitId] = useState(null);
+
+      const [activeModal, setActiveModal] = useState(null);
+      const [selectedMemberId, setSelectedMemberId] = useState(null);
+      const [startInEditMode, setStartInEditMode] = useState(false);
+
+      const [pendingDeleteId, setPendingDeleteId] = useState(null);
+      const [undoBackup, setUndoBackup] = useState(null);
+      const [toast, setToast] = useState(null);
+      const [selectedProduct, setSelectedProduct] = useState(SHOP_PRODUCTS[0]);
+
+      const [timerSeconds, setTimerSeconds] = useState(24 * 60);
+      const [timerRunning, setTimerRunning] = useState(false);
+
+      useEffect(() => {
+        try {
+          const toStore = {
+            ...appData,
+            isAuthenticated: false,
+            activeCircleId: null,
+            currentUser: null
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(toStore));
+        } catch (err) {}
+      }, [appData]);
+
+      useEffect(() => {
+        if (!timerRunning) return;
+        const interval = setInterval(() => {
+          setTimerSeconds(prev => {
+            if (prev <= 1) {
+              setTimerRunning(false);
+              return 0;
+            }
+            return prev - 1;
+          });
+        }, 1000);
+        return () => clearInterval(interval);
+      }, [timerRunning]);
+
+      const triggerToast = (message, tone = 'green') => {
+        setToast({ id: Date.now(), message, tone });
+      };
+
+      useEffect(() => {
+        if (!toast) return;
+        const t = setTimeout(() => setToast(null), 4000);
+        return () => clearTimeout(t);
+      }, [toast]);
+
+      const activeCircle = appData.activeCircleId ? appData.circles[appData.activeCircleId] : null;
+
+      const updateActiveCircle = (updater) => {
+        if (!appData.activeCircleId) return;
+        setAppData(prev => {
+          const targetCircle = prev.circles[prev.activeCircleId];
+          if (!targetCircle) return prev;
+          return {
+            ...prev,
+            circles: {
+              ...prev.circles,
+              [prev.activeCircleId]: updater(targetCircle)
+            }
+          };
+        });
+      };
+
+      const handleSignUp = ({ name, email, mobileNumber, password, circleMode, circleName, inviteCode }) => {
+        const userId = 'usr-' + Date.now();
+        let targetCircleId;
+        let resolvedCircleName;
+        let resolvedInviteCode;
+        let starterMember = null;
+
+        if (circleMode === 'join') {
+          const existingCircle = Object.values(appData.circles).find(
+            c => c.inviteCode && c.inviteCode.toUpperCase() === inviteCode
+          );
+          targetCircleId = existingCircle.circleId;
+          resolvedCircleName = existingCircle.circleName;
+          resolvedInviteCode = existingCircle.inviteCode;
+          starterMember = {
+            id: 'mem-' + Date.now(),
+            name,
+            category: 'Work',
+            statusType: 'safe',
+            statusLine1: 'Active • Safe',
+            statusLine2: 'Joined Family Circle',
+            bloodType: 'Unknown',
+            allergies: 'None',
+            contact: mobileNumber || email,
+            notes: `Joined via family invite code. Email: ${email}`,
+            avatarBg: 'bg-emerald-100 text-forest-800',
+            emoji: '🧑🏽'
+          };
+        } else {
+          targetCircleId = 'circle-' + Date.now();
+          resolvedCircleName = circleName;
+          resolvedInviteCode = 'LP-' + Math.floor(100000 + Math.random() * 900000);
+          starterMember = {
+            id: 'mem-' + Date.now(),
+            name,
+            category: 'Work',
+            statusType: 'safe',
+            statusLine1: 'Active • Safe',
+            statusLine2: 'Circle Admin',
+            bloodType: 'Unknown',
+            allergies: 'None',
+            contact: mobileNumber || email,
+            notes: `Family Circle creator. Email: ${email}`,
+            avatarBg: 'bg-emerald-100 text-forest-800',
+            emoji: '🧑🏽'
+          };
+        }
+
+        const newUser = {
+          id: userId,
+          name,
+          email,
+          mobileNumber,
+          password,
+          circleId: targetCircleId
+        };
+
+        setAppData(prev => {
+          const baseCircle = prev.circles[targetCircleId] || createEmptyCircleData({
+            circleId: targetCircleId,
+            circleName: resolvedCircleName,
+            inviteCode: resolvedInviteCode
+          });
+          const alreadyInCircle = starterMember && baseCircle.members.some(
+            m =>
+              (m.contact && normalizeIdentifier(m.contact) === normalizeIdentifier(mobileNumber)) ||
+              (m.contact && normalizeIdentifier(m.contact) === normalizeIdentifier(email))
+          );
+          const updatedCircle = {
+            ...baseCircle,
+            members: starterMember && !alreadyInCircle
+              ? [...baseCircle.members, starterMember]
+              : baseCircle.members
+          };
+          return {
+            ...prev,
+            isAuthenticated: true,
+            users: [...prev.users, newUser],
+            currentUser: newUser,
+            activeCircleId: targetCircleId,
+            circles: {
+              ...prev.circles,
+              [targetCircleId]: updatedCircle
+            }
+          };
+        });
+
+        setActiveTab('circle');
+        setExpandedKitId(null);
+        setPendingDeleteId(null);
+        setUndoBackup(null);
+        setPortalView('app');
+        triggerToast(`Welcome to ${resolvedCircleName}, ${name}.`);
+      };
+
+      const handleLogIn = (matchedUser) => {
+        const targetCircle = appData.circles[matchedUser.circleId];
+        setAppData(prev => ({
+          ...prev,
+          isAuthenticated: true,
+          currentUser: matchedUser,
+          activeCircleId: matchedUser.circleId
+        }));
+        setActiveTab('circle');
+        setExpandedKitId(null);
+        setPendingDeleteId(null);
+        setUndoBackup(null);
+        setPortalView('app');
+        triggerToast(`Signed in to ${targetCircle ? targetCircle.circleName : 'Family Circle'}.`);
+      };
+
+      const handleQuickDemo = () => {
+        setAppData(prev => ({
+          ...prev,
+          isAuthenticated: true,
+          currentUser: {
+            id: 'demo-viewer',
+            name: 'Guest',
+            email: '',
+            mobileNumber: '',
+            circleId: DEMO_CIRCLE_ID
+          },
+          activeCircleId: DEMO_CIRCLE_ID
+        }));
+        setActiveTab('circle');
+        setExpandedKitId('kit-1');
+        setPortalView('app');
+        triggerToast('Viewing Sample Family Circle.');
+      };
+
+      const handleLogout = () => {
+        setAppData(prev => ({
+          ...prev,
+          isAuthenticated: false,
+          currentUser: null,
+          activeCircleId: null
+        }));
+        setActiveModal(null);
+      };
+
+      const handleAddCategory = (rawName) => {
+        const clean = rawName.trim();
+        if (!clean) return null;
+        const existing = appData.categories.find(c => c.toLowerCase() === clean.toLowerCase());
+        if (existing) {
+          triggerToast(`"${existing}" selected.`);
+          return existing;
+        }
+        setAppData(prev => ({
+          ...prev,
+          categories: [...prev.categories, clean]
+        }));
+        triggerToast(`Added "${clean}" category.`);
+        return clean;
+      };
+
+      const handleDeleteCategory = (catToDelete) => {
+        if (appData.categories.length <= 1) {
+          triggerToast('At least 1 category is required.', 'amber');
+          return;
+        }
+        const remaining = appData.categories.filter(c => c !== catToDelete);
+        const fallback = remaining[0];
+        setAppData(prev => {
+          const updatedCircles = {};
+          Object.keys(prev.circles).forEach(cid => {
+            const c = prev.circles[cid];
+            updatedCircles[cid] = {
+              ...c,
+              members: c.members.map(m => (m.category === catToDelete ? { ...m, category: fallback } : m)),
+              kits: c.kits.map(k => (k.category === catToDelete ? { ...k, category: fallback } : k))
+            };
+          });
+          return {
+            ...prev,
+            categories: remaining,
+            circles: updatedCircles
+          };
+        });
+        triggerToast(`Removed "${catToDelete}" category.`, 'amber');
+      };
+
+      const handleSaveMember = (updated) => {
+        updateActiveCircle(circle => ({
+          ...circle,
+          members: circle.members.map(m => (m.id === updated.id ? updated : m)),
+          kits: circle.kits.map(k =>
+            k.ownerId === updated.id
+              ? { ...k, ownerName: updated.name, category: updated.category }
+              : k
+          )
+        }));
+        setActiveModal(null);
+        triggerToast(`Updated ${updated.name}'s profile.`);
+      };
+
+      const handleAddMember = (newInput) => {
+        const newId = 'mem-' + Date.now();
+        const cat = newInput.category || appData.categories[0] || 'Work';
+        const resolvedBlood = newInput.bloodType || 'Unknown';
+        const newMember = {
+          id: newId,
+          name: newInput.name.trim(),
+          category: cat,
+          statusType: 'safe',
+          statusLine1: 'Active • Safe',
+          statusLine2: 'Joined Family Circle',
+          bloodType: resolvedBlood,
+          allergies: newInput.allergies.trim() || 'None',
+          contact: newInput.contact.trim() || 'Not provided',
+          notes: newInput.notes.trim() || 'Private Family Circle member.',
+          avatarBg: 'bg-emerald-100 text-forest-800',
+          emoji: '🧑🏽'
+        };
+
+        updateActiveCircle(circle => {
+          const nextKits = [...circle.kits];
+          if (newInput.autoLinkPouch) {
+            const pouchCode = 'LP-' + Math.floor(1000 + Math.random() * 8999);
+            nextKits.unshift({
+              id: 'kit-' + Date.now(),
+              pouchId: pouchCode,
+              ownerId: newId,
+              ownerName: newMember.name,
+              category: cat,
+              emoji: '🎒',
+              qrActive: true,
+              summary: `100% Complete • Blood Type: ${resolvedBlood}`,
+              modules: [
+                { id: 'mod-' + Date.now() + '1', name: 'Core First Aid & Trauma Module', status: '100% Stocked', checked: true, warning: false },
+                { id: 'mod-' + Date.now() + '2', name: `Emergency QR Tag (Blood: ${resolvedBlood})`, status: 'Active', checked: true, warning: false }
+              ]
+            });
+          }
+          return {
+            ...circle,
+            members: [...circle.members, newMember],
+            kits: nextKits
+          };
+        });
+
+        setActiveModal(null);
+        triggerToast(`${newMember.name} added to Family Circle.`);
+      };
+
+      const handleRequestRemoveMember = (member) => {
+        if (!activeCircle) return;
+        if (pendingDeleteId !== member.id) {
+          setPendingDeleteId(member.id);
+          return;
+        }
+        setUndoBackup({
+          circleId: activeCircle.circleId,
+          members: activeCircle.members,
+          kits: activeCircle.kits,
+          removedName: member.name
+        });
+        updateActiveCircle(circle => ({
+          ...circle,
+          members: circle.members.filter(m => m.id !== member.id),
+          kits: circle.kits.filter(k => k.ownerId !== member.id)
+        }));
+        setPendingDeleteId(null);
+        if (selectedMemberId === member.id) {
+          setActiveModal(null);
+          setSelectedMemberId(null);
+        }
+      };
+
+      const handleUndoRemove = () => {
+        if (!undoBackup) return;
+        const { circleId, members, kits, removedName } = undoBackup;
+        setAppData(prev => {
+          const target = prev.circles[circleId];
+          if (!target) return prev;
+          return {
+            ...prev,
+            circles: {
+              ...prev.circles,
+              [circleId]: { ...target, members, kits }
+            }
+          };
+        });
+        triggerToast(`Restored ${removedName}.`);
+        setUndoBackup(null);
+      };
+
+      const handleSendCheckIn = ({ memberId, statusLabel, shareLocation }) => {
+        if (!activeCircle || activeCircle.members.length === 0) return;
+        const target = activeCircle.members.find(m => m.id === memberId) || activeCircle.members[0];
+        const timeStr = formatTimeNow();
+        const detail = `${statusLabel}${shareLocation ? ' • One-time location ping' : ''}`;
+
+        updateActiveCircle(circle => ({
+          ...circle,
+          members: circle.members.map(m =>
+            m.id === target.id
+              ? {
+                  ...m,
+                  statusType: statusLabel === 'Delayed' ? 'pending' : 'safe',
+                  statusLine1: `${statusLabel} • ${timeStr}`,
+                  statusLine2: shareLocation ? 'Quick location ping attached' : 'Check-in confirmed'
+                }
+              : m
+          ),
+          checkInHistory: [
+            { id: 'ch-' + Date.now(), memberName: target.name, status: statusLabel, detail, time: timeStr },
+            ...circle.checkInHistory
+          ]
+        }));
+        setActiveModal(null);
+        triggerToast(`${target.name}: "${statusLabel}"`);
+      };
+
+      const handleTriggerPanic = (senderName, note) => {
+        if (!activeCircle) return;
+        const newAlert = {
+          id: 'sos-' + Date.now(),
+          pouchId: 'CIRCLE-SOS',
+          memberId: activeCircle.members[0]?.id || '',
+          memberName: senderName,
+          category: 'Emergency',
+          reason: 'SOS Panic Broadcast Triggered',
+          reportedAgo: 'Just now',
+          zone: `${activeCircle.circleName} • Approximate Safe Zone`,
+          note: note || 'Emergency broadcast triggered inside Family Circle.',
+          resolved: false,
+          coordinated: false
+        };
+        updateActiveCircle(circle => ({
+          ...circle,
+          alerts: [newAlert, ...circle.alerts]
+        }));
+        setActiveModal(null);
+        setActiveTab('sos');
+        triggerToast('SOS Panic Broadcast sent to circle.', 'red');
+      };
+
+      const handleStrangerSubmit = ({ circleId, kitId, requestType, note }) => {
+        const targetCircle = appData.circles[circleId];
+        if (!targetCircle) return null;
+        const kit = targetCircle.kits.find(k => k.id === kitId) || targetCircle.kits[0];
+        if (!kit) return null;
+        if (!kit.qrActive) {
+          triggerToast('This QR tag has been revoked by the owner.', 'amber');
+          return null;
+        }
+        const reasonMap = {
+          Medical: 'Needs Medical Assistance',
+          'Lost Pouch': 'Found Lost LifePocket Pouch',
+          'Call Family': 'Callback Requested',
+          Other: 'Urgent Assistance Requested'
+        };
+        const newAlert = {
+          id: 'sos-' + Date.now(),
+          pouchId: kit.pouchId,
+          memberId: kit.ownerId,
+          memberName: kit.ownerName,
+          category: kit.category,
+          reason: reasonMap[requestType] || requestType,
+          reportedAgo: 'Just now (QR Scan)',
+          zone: 'Verified Scan Zone • Approximate Radius Only',
+          note: note.trim() || `Anonymous report (${requestType}) on ${kit.ownerName}'s pouch.`,
+          resolved: false,
+          coordinated: false
+        };
+        setAppData(prev => {
+          const c = prev.circles[circleId];
+          if (!c) return prev;
+          return {
+            ...prev,
+            circles: {
+              ...prev.circles,
+              [circleId]: {
+                ...c,
+                alerts: [newAlert, ...c.alerts]
+              }
+            }
+          };
+        });
+        if (appData.activeCircleId === circleId) {
+          setActiveTab('sos');
+        }
+        triggerToast(`SOS Alert logged for ${targetCircle.circleName}.`, 'red');
+        return newAlert;
+      };
+
+      const handleResolveAlert = (alertId) => {
+        updateActiveCircle(circle => ({
+          ...circle,
+          alerts: circle.alerts.map(a => (a.id === alertId ? { ...a, resolved: true } : a))
+        }));
+        triggerToast('Alert resolved & member marked safe.');
+      };
+
+      const handleCoordinateAlert = (alertId) => {
+        updateActiveCircle(circle => ({
+          ...circle,
+          alerts: circle.alerts.map(a => (a.id === alertId ? { ...a, coordinated: true } : a))
+        }));
+        triggerToast('Circle notified that you are responding.');
+      };
+
+      const handleToggleModule = (kitId, modId) => {
+        updateActiveCircle(circle => ({
+          ...circle,
+          kits: circle.kits.map(k => {
+            if (k.id !== kitId) return k;
+            return {
+              ...k,
+              modules: k.modules.map(mod =>
+                mod.id === modId ? { ...mod, checked: !mod.checked } : mod
+              )
+            };
+          })
+        }));
+      };
+
+      const handleToggleQrStatus = (kitId) => {
+        if (!activeCircle) return;
+        const found = activeCircle.kits.find(k => k.id === kitId);
+        const nextState = found ? !found.qrActive : false;
+        updateActiveCircle(circle => ({
+          ...circle,
+          kits: circle.kits.map(k =>
+            k.id === kitId ? { ...k, qrActive: !k.qrActive } : k
+          )
+        }));
+        if (found) {
+          triggerToast(
+            nextState ? `QR Tag ${found.pouchId} activated.` : `QR Tag ${found.pouchId} revoked.`,
+            nextState ? 'green' : 'amber'
+          );
+        }
+      };
+
+      const handleActivateNewPouch = ({ memberId, category, pouchId, bloodType }) => {
+        if (!activeCircle || activeCircle.members.length === 0) {
+          triggerToast('Add a family member first before linking a pouch.', 'amber');
+          return;
+        }
+        const member = activeCircle.members.find(m => m.id === memberId) || activeCircle.members[0];
+        const resolvedBlood = bloodType || 'Unknown';
+        const newKit = {
+          id: 'kit-' + Date.now(),
+          pouchId,
+          ownerId: member.id,
+          ownerName: member.name,
+          category,
+          emoji: '🎒',
+          qrActive: true,
+          summary: `100% Complete • Blood Type: ${resolvedBlood}`,
+          modules: [
+            { id: 'nm-' + Date.now() + '1', name: 'Core First Aid & Trauma Module', status: '100% Stocked', checked: true, warning: false },
+            { id: 'nm-' + Date.now() + '2', name: `Encrypted Emergency QR Tag (Blood: ${resolvedBlood})`, status: 'Verified', checked: true, warning: false }
+          ]
+        };
+        updateActiveCircle(circle => ({
+          ...circle,
+          members: circle.members.map(m =>
+            m.id === member.id ? { ...m, bloodType: resolvedBlood } : m
+          ),
+          kits: [newKit, ...circle.kits]
+        }));
+        setActiveModal(null);
+        triggerToast(`${category} Pouch (${pouchId}) linked to ${member.name}.`);
+      };
+
+      const handleTriggerMissedTimerAlert = () => {
+        if (!activeCircle) return;
+        const targetMember = activeCircle.members.find(m => m.category === 'Travel') || activeCircle.members[0];
+        const name = targetMember ? targetMember.name : (appData.currentUser?.name || 'Member');
+        const newAlert = {
+          id: 'sos-' + Date.now(),
+          pouchId: 'AUTO-TIMER',
+          memberId: targetMember ? targetMember.id : '',
+          memberName: name,
+          category: targetMember ? targetMember.category : 'Travel',
+          reason: 'Missed Safe Arrival Check-In',
+          reportedAgo: 'Just now',
+          zone: `${activeCircle.circleName} • Last Known Ping`,
+          note: `Safe Arrival timer expired without confirmation from ${name}.`,
+          resolved: false,
+          coordinated: false
+        };
+        updateActiveCircle(circle => ({
+          ...circle,
+          alerts: [newAlert, ...circle.alerts]
+        }));
+        setActiveTab('sos');
+        triggerToast(`Alert: ${name} missed scheduled check-in.`, 'red');
+      };
+
+      const handleUpdateMeetingPoint = (nextPoint) => {
+        updateActiveCircle(circle => ({
+          ...circle,
+          meetingPoint: nextPoint.trim() || circle.meetingPoint
+        }));
+        triggerToast('Updated primary meeting point.');
+      };
+
+      const handleResetCircle = () => {
+        if (!activeCircle) return;
+        if (activeCircle.circleId === DEMO_CIRCLE_ID) {
+          setAppData(prev => ({
+            ...prev,
+            circles: {
+              ...prev.circles,
+              [DEMO_CIRCLE_ID]: createDemoCircleData()
+            }
+          }));
+        } else {
+          const ownerMember = activeCircle.members[0] || {
+            id: 'mem-' + Date.now(),
+            name: appData.currentUser?.name || 'Admin',
+            category: 'Work',
+            statusType: 'safe',
+            statusLine1: 'Active • Safe',
+            statusLine2: 'Circle Admin',
+            bloodType: 'Unknown',
+            allergies: 'None',
+            contact: appData.currentUser?.mobileNumber || appData.currentUser?.email || '',
+            notes: 'Family Circle admin.',
+            avatarBg: 'bg-emerald-100 text-forest-800',
+            emoji: '🧑🏽'
+          };
+          updateActiveCircle(circle => ({
+            ...createEmptyCircleData({
+              circleId: circle.circleId,
+              circleName: circle.circleName,
+              inviteCode: circle.inviteCode,
+              meetingPoint: circle.meetingPoint
+            }),
+            members: [ownerMember]
+          }));
+        }
+        setPendingDeleteId(null);
+        setUndoBackup(null);
+        setTimerSeconds(24 * 60);
+        setTimerRunning(false);
+        triggerToast('Circle data reset.');
+      };
+
+      const formatTimer = (secs) => {
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      };
+
+      const allPortalKits = Object.values(appData.circles).flatMap(circle =>
+        circle.kits.map(kit => ({
+          circleId: circle.circleId,
+          id: kit.id,
+          kit
+        }))
+      );
+
+      if (portalView === 'anonymous') {
+        return (
+          <AnonymousEmergencyPortal
+            allKits={allPortalKits}
+            onSubmitAlert={handleStrangerSubmit}
+            onExitToApp={() => setPortalView('app')}
+          />
+        );
+      }
+
+      if (!appData.isAuthenticated || !activeCircle) {
+        return (
+          <AuthScreen
+            users={appData.users}
+            circles={appData.circles}
+            onSignUp={handleSignUp}
+            onLogIn={handleLogIn}
+            onQuickDemo={handleQuickDemo}
+            onOpenAnonymousPortal={() => setPortalView('anonymous')}
+          />
+        );
+      }
+
+      const activeAlerts = activeCircle.alerts.filter(a => !a.resolved);
+      const selectedMember = activeCircle.members.find(m => m.id === selectedMemberId) || null;
+
+      return (
+        <div className="w-full max-w-[430px] min-h-screen sm:min-h-[820px] sm:max-h-[860px] bg-cream-100 sm:rounded-[36px] sm:shadow-2xl sm:border-[6px] sm:border-slate-900 flex flex-col overflow-hidden relative">
+          <header className="bg-forest-800 text-white px-4 pt-4 pb-3.5 shrink-0 shadow-md">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-forest-700 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shadow-inner shrink-0">
+                  <Icon name="shield" className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h1 className="font-display font-extrabold text-base tracking-tight leading-tight truncate">
+                    {activeCircle.circleName}
+                  </h1>
+                  <p className="text-[11px] text-emerald-200/90 font-medium truncate">
+                    {appData.currentUser?.name} • Invite: {activeCircle.inviteCode}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setPortalView('anonymous')}
+                  className="px-2.5 py-1.5 rounded-xl bg-forest-700 hover:bg-forest-600 border border-emerald-300/25 text-[11px] font-bold flex items-center gap-1 transition"
+                  title="Open Emergency QR Scan Portal"
+                >
+                  <Icon name="qr" className="w-3.5 h-3.5 text-emerald-300" />
+                  <span>QR Portal</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('sos')}
+                  className="relative p-2 rounded-xl bg-forest-700 hover:bg-forest-600 transition"
+                  title="SOS Alerts"
+                >
+                  <Icon name="bell" className="w-4 h-4 text-white" />
+                  {activeAlerts.length > 0 && (
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow">
+                      {activeAlerts.length}
+                    </span>
+                  )}
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {toast && (
+            <div className="px-4 pt-2.5 shrink-0 z-30">
+              <div
+                className={`px-3.5 py-2.5 rounded-2xl text-xs font-bold shadow-lg flex items-center justify-between gap-2 ${
+                  toast.tone === 'red'
+                    ? 'bg-rose-600 text-white'
+                    : toast.tone === 'amber'
+                    ? 'bg-amber-600 text-white'
+                    : 'bg-forest-900 text-emerald-100'
+                }`}
+              >
+                <span>{toast.message}</span>
+                <button type="button" onClick={() => setToast(null)} className="opacity-80 hover:opacity-100">
+                  <Icon name="x" className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {undoBackup && (
+            <div className="px-4 pt-2.5 shrink-0 z-30">
+              <div className="px-3.5 py-2 rounded-2xl bg-slate-900 text-white text-xs flex items-center justify-between shadow-lg">
+                <span>Removed <strong>{undoBackup.removedName}</strong></span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleUndoRemove}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[11px]"
+                  >
+                    Undo
+                  </button>
+                  <button type="button" onClick={() => setUndoBackup(null)} className="text-slate-400">
+                    <Icon name="x" className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <main className="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-4">
+            {activeTab === 'circle' && (
+              <>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-display font-extrabold text-sm text-slate-900">
+                      Circle Members ({activeCircle.members.length})
+                    </h2>
+                    <p className="text-[11px] text-slate-500">Only members in {activeCircle.circleName} appear here</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingDeleteId(null);
+                      setActiveModal('addMember');
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm transition"
+                  >
+                    <Icon name="plus" className="w-3.5 h-3.5" />
+                    <span>Add Member</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2.5">
+                  {activeCircle.members.length === 0 ? (
+                    <div className="p-6 rounded-2xl bg-white border border-cream-300 text-center space-y-2">
+                      <p className="text-xs font-bold text-slate-700">No members in this circle yet.</p>
+                      <button
+                        type="button"
+                        onClick={() => setActiveModal('addMember')}
+                        className="px-4 py-2 rounded-xl bg-forest-800 text-white text-xs font-bold"
+                      >
+                        + Add Member
+                      </button>
+                    </div>
+                  ) : (
+                    activeCircle.members.map(member => {
+                      const isConfirmingDelete = pendingDeleteId === member.id;
+                      return (
+                        <div
+                          key={member.id}
+                          className="bg-white rounded-2xl p-3 border border-cream-300 shadow-sm hover:border-forest-600/50 transition flex items-center justify-between gap-2"
+                        >
+                          <div
+                            onClick={() => {
+                              setPendingDeleteId(null);
+                              setSelectedMemberId(member.id);
+                              setStartInEditMode(false);
+                              setActiveModal('profile');
+                            }}
+                            className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
+                          >
+                            <div className={`w-11 h-11 rounded-2xl ${member.avatarBg} flex items-center justify-center text-xl shrink-0 font-bold`}>
+                              {member.emoji}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-display font-bold text-sm text-slate-900 truncate">
+                                  {member.name}
+                                </span>
+                                <span className="px-2 py-0.5 rounded-full bg-forest-50 text-forest-800 border border-forest-200 text-[10px] font-bold">
+                                  {member.category} Kit
+                                </span>
+                              </div>
+                              <p className="text-[11px] font-semibold text-emerald-700 truncate mt-0.5">
+                                {member.statusType === 'safe' ? '✓ ' : member.statusType === 'pending' ? '⏱ ' : '• '}
+                                {member.statusLine1}
+                              </p>
+                              <p className="text-[11px] text-slate-500 truncate">
+                                {member.statusLine2} • Blood: <strong className="text-slate-700">{member.bloodType || 'Unknown'}</strong>
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPendingDeleteId(null);
+                                setSelectedMemberId(member.id);
+                                setStartInEditMode(true);
+                                setActiveModal('profile');
+                              }}
+                              title="Edit Member"
+                              className="p-2 rounded-xl bg-cream-100 hover:bg-forest-50 text-slate-600 hover:text-forest-800 transition"
+                            >
+                              <Icon name="edit" className="w-3.5 h-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRequestRemoveMember(member);
+                              }}
+                              title="Remove Member"
+                              className={`px-2 py-2 rounded-xl text-[10px] font-extrabold transition flex items-center gap-1 ${
+                                isConfirmingDelete
+                                  ? 'bg-rose-600 text-white shadow'
+                                  : 'bg-cream-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600'
+                              }`}
+                            >
+                              <Icon name="trash" className="w-3.5 h-3.5" />
+                              {isConfirmingDelete && <span>Confirm?</span>}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                <div className="pt-1">
+                  <h3 className="font-display font-extrabold text-sm text-slate-900 mb-2.5">
+                    Quick Actions
+                  </h3>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal('checkin')}
+                      className="bg-white p-3.5 rounded-2xl border border-cream-300 hover:border-forest-600 shadow-sm text-left transition flex flex-col gap-2"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-emerald-100 text-forest-800 flex items-center justify-center">
+                        <Icon name="check" className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="font-display font-bold text-xs text-slate-900">Send Check-In</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5">"I'm safe" / Heading home</p>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal('panic')}
+                      className="bg-white p-3.5 rounded-2xl border border-cream-300 hover:border-rose-500 shadow-sm text-left transition flex flex-col gap-2"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
+                        <Icon name="sos" className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="font-display font-bold text-xs text-slate-900">SOS Panic Broadcast</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5">Instant circle emergency</p>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal('meeting')}
+                      className="bg-white p-3.5 rounded-2xl border border-cream-300 hover:border-forest-600 shadow-sm text-left transition flex flex-col gap-2"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center">
+                        <Icon name="pin" className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="font-display font-bold text-xs text-slate-900">Shared Meeting Point</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5">Offline rally location</p>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('plan')}
+                      className="bg-white p-3.5 rounded-2xl border border-cream-300 hover:border-amber-500 shadow-sm text-left transition flex flex-col gap-2"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                        <Icon name="plan" className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="font-display font-bold text-xs text-slate-900">Family Emergency Plan</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5">Timers, hotlines & invite code</p>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {activeTab === 'sos' && (
+              <>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-display font-extrabold text-sm text-slate-900">
+                      SOS Assistance Center
+                    </h2>
+                    <p className="text-[11px] text-slate-500">QR tag scans & alerts for {activeCircle.circleName}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPortalView('anonymous')}
+                    className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Icon name="qr" className="w-3.5 h-3.5" />
+                    <span>Open QR Portal</span>
+                  </button>
+                </div>
+
+                {activeAlerts.length === 0 ? (
+                  <div className="bg-white rounded-2xl p-5 border border-cream-300 text-center space-y-2.5">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-forest-800 mx-auto flex items-center justify-center">
+                      <Icon name="check" className="w-6 h-6" />
+                    </div>
+                    <h3 className="font-display font-bold text-sm text-slate-900">No Active Alerts</h3>
+                    <p className="text-xs text-slate-500">
+                      No active SOS alerts or missed check-ins for {activeCircle.circleName}.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {activeAlerts.map(alert => (
+                      <div key={alert.id} className="bg-white rounded-2xl p-4 border-2 border-rose-200 shadow-sm space-y-3">
+                        <div className="bg-rose-50 border border-rose-200 rounded-xl p-3">
+                          <div className="flex items-center gap-1.5 text-rose-700 font-extrabold text-xs">
+                            <Icon name="sos" className="w-4 h-4 shrink-0" />
+                            <span>
+                              ALERT: {alert.memberName} • {alert.category} Pouch ({alert.pouchId})
+                            </span>
+                          </div>
+                          <p className="text-xs font-bold text-slate-900 mt-1">
+                            Reason: <span className="text-rose-700">{alert.reason}</span>
+                          </p>
+                          <p className="text-[11px] text-slate-500 mt-0.5">{alert.reportedAgo}</p>
+                          {alert.note && (
+                            <p className="text-[11px] text-slate-700 bg-white/80 rounded-lg p-2 mt-2 border border-rose-100">
+                              "{alert.note}"
+                            </p>
+                          )}
+                        </div>
+
+                        <div>
+                          <p className="text-[11px] font-bold text-slate-700 mb-1.5">
+                            Location Area • Safe approximate zone indicator
+                          </p>
+                          <div className="relative h-28 rounded-xl bg-emerald-50 border border-emerald-200 overflow-hidden flex items-center justify-center">
+                            <div
+                              className="absolute inset-0 opacity-30"
+                              style={{
+                                backgroundImage:
+                                  'linear-gradient(to right, #94a3b8 1px, transparent 1px), linear-gradient(to bottom, #94a3b8 1px, transparent 1px)',
+                                backgroundSize: '22px 22px'
+                              }}
+                            />
+                            <div className="w-20 h-20 rounded-full bg-emerald-500/20 border border-emerald-500 animate-pulse-ring absolute" />
+                            <div className="w-16 h-16 rounded-full bg-emerald-500/25 border border-emerald-600/50 flex items-center justify-center relative z-10">
+                              <div className="w-8 h-8 rounded-full bg-forest-800 text-white flex items-center justify-center shadow">
+                                <Icon name="pin" className="w-4 h-4" />
+                              </div>
+                            </div>
+                            <span className="absolute bottom-2 left-2 right-2 text-center bg-white/90 backdrop-blur px-2 py-1 rounded-lg text-[10px] font-bold text-slate-700 shadow-sm">
+                              {alert.zone}
+                            </span>
+                          </div>
+                        </div>
+
+                        {alert.coordinated && (
+                          <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">
+                            ✓ Circle Coordination Active — Members notified you are responding.
+                          </div>
+                        )}
+
+                        <div className="space-y-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => triggerToast(`Connecting secure callback for ${alert.memberName}...`)}
+                            className="w-full py-2.5 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm"
+                          >
+                            <Icon name="phone" className="w-4 h-4" />
+                            <span>Respond / Call</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleCoordinateAlert(alert.id)}
+                            className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm"
+                          >
+                            <span>Coordinate Help with Circle</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleResolveAlert(alert.id)}
+                            className="w-full py-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-slate-800 border border-cream-300 text-xs font-bold"
+                          >
+                            Acknowledge & Mark Safe
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="bg-forest-900 text-white rounded-2xl p-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] uppercase tracking-wider font-extrabold text-emerald-300">
+                      Public QR Assistance
+                    </span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-emerald-200">
+                      No App Required
+                    </span>
+                  </div>
+                  <h3 className="font-display font-bold text-sm">
+                    Anonymous Emergency Scan Page
+                  </h3>
+                  <p className="text-[11px] text-emerald-100/85 leading-relaxed">
+                    Passersby who scan a LifePocket QR tag can alert the linked circle without seeing personal names, addresses, or live GPS trails.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setPortalView('anonymous')}
+                    className="w-full py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-forest-900 font-extrabold text-xs transition"
+                  >
+                    Open Public QR Scan Page
+                  </button>
+                </div>
+              </>
+            )}
+
+            {activeTab === 'kits' && (
+              <>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-display font-extrabold text-sm text-slate-900">
+                      Circle LifePockets & Shop
+                    </h2>
+                    <p className="text-[11px] text-slate-500">
+                      {activeCircle.kits.length} Kits in {activeCircle.circleName}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveModal('activatePouch')}
+                    className="px-3 py-1.5 rounded-xl bg-forest-800 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm"
+                  >
+                    <Icon name="plus" className="w-3.5 h-3.5" />
+                    <span>Scan QR</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-cream-200">
+                  <button
+                    type="button"
+                    onClick={() => setKitsSubTab('pouches')}
+                    className={`py-2 rounded-xl text-xs font-bold transition ${
+                      kitsSubTab === 'pouches' ? 'bg-white text-forest-900 shadow-sm' : 'text-slate-600'
+                    }`}
+                  >
+                    Circle Pouches ({activeCircle.kits.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setKitsSubTab('shop')}
+                    className={`py-2 rounded-xl text-xs font-bold transition ${
+                      kitsSubTab === 'shop' ? 'bg-white text-forest-900 shadow-sm' : 'text-slate-600'
+                    }`}
+                  >
+                    Shop & Refills
+                  </button>
+                </div>
+
+                {kitsSubTab === 'pouches' ? (
+                  <div className="space-y-2.5">
+                    {activeCircle.kits.length === 0 ? (
+                      <div className="p-6 rounded-2xl bg-white border border-cream-300 text-center space-y-2">
+                        <p className="text-xs font-bold text-slate-700">No pouches linked yet.</p>
+                        <p className="text-[11px] text-slate-500">Link a QR pouch to a member in {activeCircle.circleName}.</p>
+                      </div>
+                    ) : (
+                      activeCircle.kits.map(kit => {
+                        const isExpanded = expandedKitId === kit.id;
+                        return (
+                          <div key={kit.id} className="bg-white rounded-2xl border border-cream-300 shadow-sm overflow-hidden">
+                            <button
+                              type="button"
+                              onClick={() => setExpandedKitId(isExpanded ? null : kit.id)}
+                              className="w-full p-3.5 flex items-center justify-between gap-2.5 text-left"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-11 h-11 rounded-2xl bg-cream-100 border border-cream-300 flex items-center justify-center text-xl shrink-0">
+                                  {kit.emoji}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="font-display font-bold text-xs text-slate-900">
+                                      {kit.category} Pouch ({kit.ownerName})
+                                    </span>
+                                    <span
+                                      className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold ${
+                                        kit.qrActive
+                                          ? 'bg-emerald-100 text-forest-800'
+                                          : 'bg-rose-100 text-rose-700'
+                                      }`}
+                                    >
+                                      {kit.qrActive ? `QR ACTIVE • ${kit.pouchId}` : 'QR REVOKED'}
+                                    </span>
+                                  </div>
+                                  <p className="text-[11px] text-slate-500 truncate mt-0.5">{kit.summary}</p>
+                                </div>
+                              </div>
+                              <Icon
+                                name="chevron"
+                                className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
+                                  isExpanded ? 'rotate-180' : ''
+                                }`}
+                              />
+                            </button>
+
+                            {isExpanded && (
+                              <div className="px-3.5 pb-3.5 pt-2 border-t border-cream-200 bg-cream-50/70 space-y-2.5">
+                                <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                                  Supply & Module Checklist
+                                </p>
+                                <div className="space-y-1.5">
+                                  {kit.modules.map(mod => (
+                                    <button
+                                      key={mod.id}
+                                      type="button"
+                                      onClick={() => handleToggleModule(kit.id, mod.id)}
+                                      className="w-full flex items-center justify-between p-2 rounded-xl bg-white border border-cream-300 text-left"
+                                    >
+                                      <div className="flex items-center gap-2 min-w-0">
+                                        <span
+                                          className={`w-4 h-4 rounded-md flex items-center justify-center border ${
+                                            mod.checked
+                                              ? 'bg-forest-800 border-forest-800 text-white'
+                                              : 'border-slate-300 bg-white'
+                                          }`}
+                                        >
+                                          {mod.checked && <Icon name="check" className="w-3 h-3" />}
+                                        </span>
+                                        <span
+                                          className={`text-xs truncate ${
+                                            mod.checked ? 'text-slate-800 font-medium' : 'text-slate-500'
+                                          }`}
+                                        >
+                                          {mod.name}
+                                        </span>
+                                      </div>
+                                      <span
+                                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                                          mod.warning
+                                            ? 'bg-amber-100 text-amber-800'
+                                            : 'bg-emerald-50 text-forest-800'
+                                        }`}
+                                      >
+                                        {mod.status}
+                                      </span>
+                                    </button>
+                                  ))}
+                                </div>
+
+                                <div className="flex items-center gap-2 pt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleQrStatus(kit.id)}
+                                    className={`flex-1 py-2 rounded-xl text-xs font-bold border transition ${
+                                      kit.qrActive
+                                        ? 'bg-white border-rose-200 text-rose-700 hover:bg-rose-50'
+                                        : 'bg-forest-800 border-forest-800 text-white'
+                                    }`}
+                                  >
+                                    {kit.qrActive ? 'Revoke QR Tag' : 'Activate QR Tag'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setKitsSubTab('shop')}
+                                    className="flex-1 py-2 rounded-xl bg-amber-100 text-amber-900 font-bold text-xs hover:bg-amber-200 transition"
+                                  >
+                                    Order Refill Pack
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal('activatePouch')}
+                      className="w-full py-3 rounded-2xl border-2 border-dashed border-forest-600/40 bg-white/70 hover:bg-white text-forest-800 font-bold text-xs flex items-center justify-center gap-2 transition"
+                    >
+                      <Icon name="plus" className="w-4 h-4" />
+                      <span>Add / Activate New Pouch (Scan QR)</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {SHOP_PRODUCTS.map(prod => (
+                      <div
+                        key={prod.id}
+                        className="bg-white rounded-2xl p-3.5 border border-cream-300 shadow-sm flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-12 h-12 rounded-2xl bg-cream-100 flex items-center justify-center text-2xl shrink-0">
+                            {prod.emoji}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-display font-bold text-xs text-slate-900">{prod.name}</p>
+                            <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5">{prod.desc}</p>
+                            <p className="font-display font-extrabold text-sm text-forest-800 mt-1">
+                              ₱{prod.price.toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedProduct(prod);
+                            setActiveModal('checkout');
+                          }}
+                          className="px-3 py-2 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-xs font-bold shrink-0"
+                        >
+                          Order
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+
+            {activeTab === 'plan' && (
+              <>
+                <div>
+                  <h2 className="font-display font-extrabold text-sm text-slate-900">
+                    Emergency Plan & Circle Settings
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    Invite code, timers, rally point & account session
+                  </p>
+                </div>
+
+                <div className="bg-white rounded-2xl p-4 border border-cream-300 shadow-sm space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-forest-800">
+                        {activeCircle.circleName}
+                      </p>
+                      <h3 className="font-display font-bold text-xs text-slate-900 mt-0.5 truncate">
+                        {appData.currentUser?.name}
+                      </h3>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        Invite Code: <strong className="font-mono text-slate-800">{activeCircle.inviteCode}</strong>
+                      </p>
+                      {(appData.currentUser?.email || appData.currentUser?.mobileNumber) && (
+                        <p className="text-[10px] text-slate-400 truncate">
+                          {[appData.currentUser?.email, appData.currentUser?.mobileNumber].filter(Boolean).join(' • ')}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="px-3 py-1.5 rounded-xl bg-cream-200 hover:bg-cream-300 text-slate-800 text-[11px] font-extrabold shrink-0"
+                    >
+                      Log Out
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl p-4 border border-cream-300 shadow-sm space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                        <Icon name="clock" className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h3 className="font-display font-bold text-xs text-slate-900">
+                          Safe Arrival Scheduled Timer
+                        </h3>
+                        <p className="text-[10px] text-slate-500">Commute / Night-Shift Monitor</p>
+                      </div>
+                    </div>
+                    <span className="font-mono font-extrabold text-base text-forest-800 bg-forest-50 px-2.5 py-1 rounded-xl border border-forest-200">
+                      {formatTimer(timerSeconds)}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setTimerRunning(prev => !prev)}
+                      className="py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-slate-800 font-bold text-[11px]"
+                    >
+                      {timerRunning ? 'Pause' : 'Start'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTimerSeconds(30 * 60);
+                        setTimerRunning(false);
+                        triggerToast('Safe Arrival confirmed.');
+                      }}
+                      className="py-2 rounded-xl bg-forest-800 text-white font-bold text-[11px]"
+                    >
+                      Check-In Arrived
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleTriggerMissedTimerAlert}
+                      className="py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-[11px]"
+                    >
+                      Simulate Alert
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl p-4 border border-cream-300 shadow-sm space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display font-bold text-xs text-slate-900">
+                      Offline Family Emergency Plan
+                    </h3>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-forest-800 font-bold">
+                      Cached Offline
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-cream-50 border border-cream-200 text-xs space-y-1">
+                    <p className="font-bold text-slate-800">Primary Meeting Point:</p>
+                    <p className="text-slate-600 text-[11px]">
+                      {activeCircle.meetingPoint}
+                    </p>
+                    <p className="font-bold text-slate-800 pt-1">Emergency Hotlines:</p>
+                    <p className="text-slate-600 text-[11px]">
+                      National Emergency: <strong>911</strong> • Red Cross: <strong>143</strong> • MMDA: <strong>136</strong>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl p-4 border border-cream-300 shadow-sm space-y-2">
+                  <h3 className="font-display font-bold text-xs text-slate-900">Check-In History</h3>
+                  {activeCircle.checkInHistory.length === 0 ? (
+                    <p className="text-[11px] text-slate-500">No check-ins recorded yet for this circle.</p>
+                  ) : (
+                    <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                      {activeCircle.checkInHistory.map(item => (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between p-2 rounded-xl bg-cream-50 text-xs"
+                        >
+                          <div>
+                            <span className="font-bold text-slate-900">{item.memberName}</span>
+                            <span className="text-slate-500"> — {item.detail}</span>
+                          </div>
+                          <span className="text-[10px] font-mono text-slate-500 shrink-0">{item.time}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-white rounded-2xl p-4 border border-cream-300 shadow-sm space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <Icon name="lock" className="w-4 h-4 text-forest-800" />
+                    <h3 className="font-display font-bold text-xs text-slate-900">
+                      Privacy & Security
+                    </h3>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    {[
+                      { key: 'noPublicLocation', label: 'No public identity/location' },
+                      { key: 'rateLimits', label: 'QR scan rate limits' },
+                      { key: 'revocableTags', label: 'Revocable QR tags' },
+                      { key: 'encryptedStorage', label: 'Encrypted data storage' }
+                    ].map(rule => (
+                      <button
+                        key={rule.key}
+                        type="button"
+                        onClick={() =>
+                          setAppData(prev => ({
+                            ...prev,
+                            privacy: { ...prev.privacy, [rule.key]: !prev.privacy[rule.key] }
+                          }))
+                        }
+                        className={`p-2.5 rounded-xl border text-left font-semibold transition ${
+                          appData.privacy[rule.key]
+                            ? 'bg-forest-50 border-forest-200 text-forest-900'
+                            : 'bg-cream-50 border-cream-300 text-slate-400'
+                        }`}
+                      >
+                        {appData.privacy[rule.key] ? '✓ ' : '○ '}
+                        {rule.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleResetCircle}
+                    className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold mt-2"
+                  >
+                    Reset Circle Data
+                  </button>
+                </div>
+              </>
+            )}
+          </main>
+
+          <nav className="bg-white border-t border-cream-300 px-2 py-2 grid grid-cols-4 shrink-0">
+            {[
+              { id: 'circle', label: 'Circle', icon: 'home' },
+              { id: 'sos', label: 'SOS', icon: 'sos', badge: activeAlerts.length },
+              { id: 'kits', label: 'Kits', icon: 'kit' },
+              { id: 'plan', label: 'Plan', icon: 'plan' }
+            ].map(tab => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative flex flex-col items-center justify-center py-1.5 rounded-2xl transition ${
+                    isActive ? 'bg-forest-50 text-forest-800 font-extrabold' : 'text-slate-500 font-medium'
+                  }`}
+                >
+                  <Icon name={tab.icon} className="w-5 h-5" />
+                  <span className="text-[11px] mt-0.5">{tab.label}</span>
+                  {tab.badge > 0 && (
+                    <span className="absolute top-1 right-5 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-extrabold flex items-center justify-center">
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {activeModal && (
+            <div
+              onClick={() => setActiveModal(null)}
+              className="absolute inset-0 bg-slate-950/60 backdrop-blur-[1px] z-40 flex items-end sm:items-center justify-center p-3"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-[395px] max-h-[88%] bg-cream-50 rounded-3xl shadow-2xl border border-cream-300 overflow-hidden flex flex-col"
+              >
+                {activeModal === 'profile' && selectedMember && (
+                  <MemberProfileModal
+                    member={selectedMember}
+                    linkedKits={activeCircle.kits.filter(k => k.ownerId === selectedMember.id)}
+                    categories={appData.categories}
+                    onAddCategory={handleAddCategory}
+                    onDeleteCategory={handleDeleteCategory}
+                    initialEdit={startInEditMode}
+                    onSave={handleSaveMember}
+                    onRemove={() => handleRequestRemoveMember(selectedMember)}
+                    isConfirmingRemove={pendingDeleteId === selectedMember.id}
+                    onClose={() => setActiveModal(null)}
+                  />
+                )}
+
+                {activeModal === 'addMember' && (
+                  <AddMemberModal
+                    categories={appData.categories}
+                    onAddCategory={handleAddCategory}
+                    onDeleteCategory={handleDeleteCategory}
+                    onAdd={handleAddMember}
+                    onClose={() => setActiveModal(null)}
+                  />
+                )}
+
+                {activeModal === 'checkin' && (
+                  <SendCheckInModal
+                    members={activeCircle.members}
+                    onSend={handleSendCheckIn}
+                    onClose={() => setActiveModal(null)}
+                  />
+                )}
+
+                {activeModal === 'panic' && (
+                  <PanicBroadcastModal
+                    members={activeCircle.members}
+                    onTrigger={handleTriggerPanic}
+                    onClose={() => setActiveModal(null)}
+                  />
+                )}
+
+                {activeModal === 'meeting' && (
+                  <MeetingPointModal
+                    meetingPoint={activeCircle.meetingPoint}
+                    onSave={handleUpdateMeetingPoint}
+                    onClose={() => setActiveModal(null)}
+                  />
+                )}
+
+                {activeModal === 'activatePouch' && (
+                  <ActivatePouchModal
+                    members={activeCircle.members}
+                    categories={appData.categories}
+                    onAddCategory={handleAddCategory}
+                    onDeleteCategory={handleDeleteCategory}
+                    onActivate={handleActivateNewPouch}
+                    onClose={() => setActiveModal(null)}
+                  />
+                )}
+
+                {activeModal === 'checkout' && selectedProduct && (
+                  <ShopCheckoutModal
+                    product={selectedProduct}
+                    onComplete={(msg) => {
+                      setActiveModal(null);
+                      triggerToast(msg);
+                    }}
+                    onClose={() => setActiveModal(null)}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function MemberProfileModal({
+      member,
+      linkedKits,
+      categories,
+      onAddCategory,
+      onDeleteCategory,
+      initialEdit,
+      onSave,
+      onRemove,
+      isConfirmingRemove,
+      onClose
+    }) {
+      const [editing, setEditing] = useState(initialEdit);
+      const [name, setName] = useState(member.name);
+      const [category, setCategory] = useState(member.category);
+      const [bloodType, setBloodType] = useState(member.bloodType || 'Unknown');
+      const [allergies, setAllergies] = useState(member.allergies || 'None');
+      const [contact, setContact] = useState(member.contact || '');
+      const [notes, setNotes] = useState(member.notes || '');
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        onSave({
+          ...member,
+          name: name.trim(),
+          category,
+          bloodType: bloodType || 'Unknown',
+          allergies: allergies.trim() || 'None',
+          contact: contact.trim(),
+          notes: notes.trim()
+        });
+      };
+
+      return (
+        <div className="p-5 space-y-4 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <span className="text-2xl">{member.emoji}</span>
+              <div>
+                <h3 className="font-display font-extrabold text-base text-slate-900">
+                  {editing ? 'Edit Member' : `${member.name}'s Emergency Profile`}
+                </h3>
+                <p className="text-[11px] text-slate-500">Private Circle Record</p>
+              </div>
+            </div>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+              <Icon name="x" className="w-4 h-4" />
+            </button>
+          </div>
+
+          {!editing ? (
+            <div className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="p-3 rounded-2xl bg-white border border-cream-300">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Kit Category</p>
+                  <p className="font-extrabold text-forest-800 mt-0.5">{member.category} Kit</p>
+                </div>
+                <div className="p-3 rounded-2xl bg-white border border-cream-300">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Blood Type</p>
+                  <p className="font-extrabold text-rose-700 mt-0.5">{member.bloodType || 'Unknown'}</p>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-white border border-cream-300 space-y-2">
+                <div>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Allergies & Critical Info</p>
+                  <p className="font-bold text-slate-900 mt-0.5">{member.allergies || 'None'}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Contact</p>
+                  <p className="font-bold text-slate-900 mt-0.5">{member.contact}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Notes</p>
+                  <p className="text-slate-600 mt-0.5">{member.notes}</p>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-forest-50 border border-forest-200">
+                <p className="text-[10px] font-bold text-forest-800 uppercase mb-1">
+                  Linked Pouches ({linkedKits.length})
+                </p>
+                {linkedKits.length === 0 ? (
+                  <p className="text-[11px] text-slate-500">No physical pouch linked yet.</p>
+                ) : (
+                  linkedKits.map(k => (
+                    <p key={k.id} className="text-[11px] font-bold text-slate-800">
+                      • {k.category} Pouch ({k.pouchId}) — {k.qrActive ? 'QR Active' : 'QR Revoked'}
+                    </p>
+                  ))
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  className="flex-1 py-2.5 rounded-xl bg-forest-800 text-white font-bold flex items-center justify-center gap-1.5"
+                >
+                  <Icon name="edit" className="w-3.5 h-3.5" />
+                  <span>Edit Details</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onRemove}
+                  className={`px-3.5 py-2.5 rounded-xl font-bold flex items-center gap-1 ${
+                    isConfirmingRemove ? 'bg-rose-600 text-white' : 'bg-rose-100 text-rose-700'
+                  }`}
+                >
+                  <Icon name="trash" className="w-3.5 h-3.5" />
+                  <span>{isConfirmingRemove ? 'Confirm?' : 'Remove'}</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Member Name</label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold text-slate-900"
+                />
+              </div>
+
+              <CategoryDropdown
+                categories={categories}
+                value={category}
+                onChange={setCategory}
+                onAddCategory={onAddCategory}
+                onDeleteCategory={onDeleteCategory}
+              />
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Blood Type</label>
+                  <select
+                    value={bloodType}
+                    onChange={(e) => setBloodType(e.target.value)}
+                    className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold text-slate-800"
+                  >
+                    {BLOOD_TYPE_OPTIONS.map(bt => (
+                      <option key={bt} value={bt}>{bt}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Contact</label>
+                  <input
+                    type="text"
+                    value={contact}
+                    onChange={(e) => setContact(e.target.value)}
+                    className="w-full p-2.5 rounded-xl bg-white border border-cream-300 text-slate-800"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Allergies / Critical Info</label>
+                <input
+                  type="text"
+                  value={allergies}
+                  onChange={(e) => setAllergies(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-white border border-cream-300 text-slate-800"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Notes</label>
+                <textarea
+                  rows="2"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-white border border-cream-300 text-slate-800"
+                />
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setEditing(false)}
+                  className="flex-1 py-2.5 rounded-xl bg-cream-200 text-slate-700 font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-xl bg-forest-800 text-white font-bold shadow"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      );
+    }
+
+    function AddMemberModal({ categories, onAddCategory, onDeleteCategory, onAdd, onClose }) {
+      const [name, setName] = useState('');
+      const [category, setCategory] = useState(categories[0] || 'Work');
+      const [bloodType, setBloodType] = useState('Unknown');
+      const [allergies, setAllergies] = useState('');
+      const [contact, setContact] = useState('');
+      const [notes, setNotes] = useState('');
+      const [autoLinkPouch, setAutoLinkPouch] = useState(true);
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        onAdd({ name, category, bloodType, allergies, contact, notes, autoLinkPouch });
+      };
+
+      return (
+        <div className="p-5 space-y-3.5 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-display font-extrabold text-base text-slate-900">Add Member</h3>
+              <p className="text-[11px] text-slate-500">Add to current Family Circle</p>
+            </div>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+              <Icon name="x" className="w-4 h-4" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Name *</label>
+              <input
+                type="text"
+                required
+                placeholder="Member name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold text-slate-900"
+              />
+            </div>
+
+            <CategoryDropdown
+              categories={categories}
+              value={category}
+              onChange={setCategory}
+              onAddCategory={onAddCategory}
+              onDeleteCategory={onDeleteCategory}
+            />
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Blood Type</label>
+                <select
+                  value={bloodType}
+                  onChange={(e) => setBloodType(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold text-slate-800"
+                >
+                  {BLOOD_TYPE_OPTIONS.map(bt => (
+                    <option key={bt} value={bt}>{bt}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Mobile Number</label>
+                <input
+                  type="text"
+                  placeholder="+63 917 000 0000"
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-white border border-cream-300 text-slate-800"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Allergies / Critical Info</label>
+              <input
+                type="text"
+                placeholder="None"
+                value={allergies}
+                onChange={(e) => setAllergies(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300 text-slate-800"
+              />
+            </div>
+
+            <label className="flex items-center gap-2 p-2.5 rounded-xl bg-forest-50 border border-forest-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoLinkPouch}
+                onChange={(e) => setAutoLinkPouch(e.target.checked)}
+                className="rounded text-forest-800"
+              />
+              <span className="text-[11px] font-bold text-forest-900">
+                Link a new {category} QR Pouch
+              </span>
+            </label>
+
+            <button
+              type="submit"
+              className="w-full py-3 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-bold shadow"
+            >
+              Add to Circle
+            </button>
+          </form>
+        </div>
+      );
+    }
+
+    function SendCheckInModal({ members, onSend, onClose }) {
+      const [memberId, setMemberId] = useState(members[0]?.id || '');
+      const [statusLabel, setStatusLabel] = useState("I'm safe");
+      const [shareLocation, setShareLocation] = useState(true);
+
+      if (members.length === 0) {
+        return (
+          <div className="p-5 space-y-3 text-xs">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-extrabold text-base text-slate-900">Safety Check-In</h3>
+              <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+                <Icon name="x" className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-slate-600">Add a member to this Family Circle first to send a check-in.</p>
+          </div>
+        );
+      }
+
+      return (
+        <div className="p-5 space-y-4 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-display font-extrabold text-base text-slate-900">Safety Check-In</h3>
+              <p className="text-[11px] text-slate-500">Update status for your circle</p>
+            </div>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+              <Icon name="x" className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="space-y-3 text-xs">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Member</label>
+              <select
+                value={memberId}
+                onChange={(e) => setMemberId(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold"
+              >
+                {members.map(m => (
+                  <option key={m.id} value={m.id}>{m.name} ({m.category} Kit)</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-[11px] font-bold text-slate-600">Status</label>
+              {["I'm safe", 'Heading home', 'Delayed'].map(st => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusLabel(st)}
+                  className={`w-full p-3 rounded-xl border text-left font-bold flex items-center justify-between ${
+                    statusLabel === st
+                      ? 'bg-forest-800 text-white border-forest-800'
+                      : 'bg-white text-slate-800 border-cream-300'
+                  }`}
+                >
+                  <span>{st}</span>
+                  {statusLabel === st && <Icon name="check" className="w-4 h-4" />}
+                </button>
+              ))}
+            </div>
+
+            <label className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-cream-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={shareLocation}
+                onChange={(e) => setShareLocation(e.target.checked)}
+              />
+              <span className="text-[11px] font-semibold text-slate-700">
+                Include one-time location ping
+              </span>
+            </label>
+
+            <button
+              type="button"
+              onClick={() => onSend({ memberId, statusLabel, shareLocation })}
+              className="w-full py-3 rounded-xl bg-forest-800 text-white font-bold shadow"
+            >
+              Send Check-In
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function PanicBroadcastModal({ members, onTrigger, onClose }) {
+      const [senderName, setSenderName] = useState(members[0]?.name || 'Member');
+      const [note, setNote] = useState('');
+
+      return (
+        <div className="p-5 space-y-4 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display font-extrabold text-base text-rose-700">SOS Panic Broadcast</h3>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+              <Icon name="x" className="w-4 h-4" />
+            </button>
+          </div>
+
+          <p className="text-xs text-slate-600">
+            Sends an immediate alert to everyone in your current Family Circle.
+          </p>
+
+          <div className="space-y-3 text-xs">
+            {members.length > 0 && (
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Member</label>
+                <select
+                  value={senderName}
+                  onChange={(e) => setSenderName(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold"
+                >
+                  {members.map(m => (
+                    <option key={m.id} value={m.name}>{m.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Note (Optional)</label>
+              <input
+                type="text"
+                placeholder="Add short details"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onTrigger(senderName, note)}
+              className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold shadow"
+            >
+              Send SOS Broadcast
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function MeetingPointModal({ meetingPoint, onSave, onClose }) {
+      const [draft, setDraft] = useState(meetingPoint || '');
+
+      return (
+        <div className="p-5 space-y-4 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display font-extrabold text-base text-slate-900">Shared Meeting Point</h3>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+              <Icon name="x" className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="space-y-2.5 text-xs">
+            <label className="block text-[11px] font-bold text-slate-600">Primary Rally Point</label>
+            <input
+              type="text"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              className="w-full p-2.5 rounded-xl bg-white border border-cream-300 text-slate-900 font-semibold"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              onSave(draft);
+              onClose();
+            }}
+            className="w-full py-2.5 rounded-xl bg-forest-800 text-white text-xs font-bold"
+          >
+            Save Meeting Point
+          </button>
+        </div>
+      );
+    }
+
+    function ActivatePouchModal({
+      members,
+      categories,
+      onAddCategory,
+      onDeleteCategory,
+      onActivate,
+      onClose
+    }) {
+      const [memberId, setMemberId] = useState(members[0]?.id || '');
+      const [category, setCategory] = useState(categories[0] || 'Work');
+      const [bloodType, setBloodType] = useState('Unknown');
+      const [pouchId] = useState(() => 'LP-' + Math.floor(1000 + Math.random() * 8999));
+
+      if (members.length === 0) {
+        return (
+          <div className="p-5 space-y-3 text-xs">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-extrabold text-base text-slate-900">Activate Pouch</h3>
+              <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+                <Icon name="x" className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-slate-600">Add a member to this Family Circle first before linking a QR pouch.</p>
+          </div>
+        );
+      }
+
+      return (
+        <div className="p-5 space-y-3.5 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-display font-extrabold text-base text-slate-900">Activate LifePocket Pouch</h3>
+              <p className="text-[11px] text-slate-500">Link physical QR tag to a circle member</p>
+            </div>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+              <Icon name="x" className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="bg-slate-900 rounded-2xl p-3.5 text-center text-white">
+            <div className="w-16 h-16 mx-auto border-2 border-emerald-400 rounded-2xl flex items-center justify-center bg-white/5 text-emerald-300">
+              <Icon name="qr" className="w-8 h-8" />
+            </div>
+            <p className="text-[11px] text-emerald-300 mt-2 font-mono font-bold">Tag ID: {pouchId}</p>
+          </div>
+
+          <CategoryDropdown
+            categories={categories}
+            value={category}
+            onChange={setCategory}
+            onAddCategory={onAddCategory}
+            onDeleteCategory={onDeleteCategory}
+            label="Pouch Category"
+          />
+
+          <div className="grid grid-cols-2 gap-2.5 text-xs">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Assign to Member</label>
+              <select
+                value={memberId}
+                onChange={(e) => setMemberId(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold"
+              >
+                {members.map(m => (
+                  <option key={m.id} value={m.id}>{m.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Blood Type</label>
+              <select
+                value={bloodType}
+                onChange={(e) => setBloodType(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300 font-bold text-slate-800"
+              >
+                {BLOOD_TYPE_OPTIONS.map(bt => (
+                  <option key={bt} value={bt}>{bt}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onActivate({ memberId, category, pouchId, bloodType })}
+            className="w-full py-3 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-bold text-xs shadow"
+          >
+            Activate QR Tag
+          </button>
+        </div>
+      );
+    }
+
+    function ShopCheckoutModal({ product, onComplete, onClose }) {
+      const [embroidery, setEmbroidery] = useState('');
+      const [paymentMethod, setPaymentMethod] = useState('GCash');
+
+      return (
+        <div className="p-5 space-y-3.5 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display font-extrabold text-base text-slate-900">Checkout</h3>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-full bg-cream-200 text-slate-600">
+              <Icon name="x" className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-white border border-cream-300 flex items-center justify-between">
+            <div>
+              <p className="font-bold text-xs text-slate-900">{product.name}</p>
+              <p className="text-[11px] text-slate-500">{product.category} Edition</p>
+            </div>
+            <p className="font-display font-extrabold text-base text-forest-800">
+              ₱{product.price.toLocaleString()}
+            </p>
+          </div>
+
+          <div className="space-y-3 text-xs">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                Custom Embroidery Name (Optional)
+              </label>
+              <input
+                type="text"
+                placeholder="Name on pouch patch"
+                value={embroidery}
+                onChange={(e) => setEmbroidery(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white border border-cream-300"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Payment Method</label>
+              <div className="grid grid-cols-3 gap-2">
+                {['GCash', 'Maya', 'Card'].map(pm => (
+                  <button
+                    key={pm}
+                    type="button"
+                    onClick={() => setPaymentMethod(pm)}
+                    className={`py-2 rounded-xl font-bold border ${
+                      paymentMethod === pm
+                        ? 'bg-forest-800 text-white border-forest-800'
+                        : 'bg-white text-slate-700 border-cream-300'
+                    }`}
+                  >
+                    {pm}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                onComplete(
+                  `Order placed via ${paymentMethod}: ${product.name} (₱${product.price.toLocaleString()})`
+                )
+              }
+              className="w-full py-3 rounded-xl bg-forest-800 hover:bg-forest-700 text-white font-bold shadow"
+            >
+              Pay ₱{product.price.toLocaleString()}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
